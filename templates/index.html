@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow Studio — Task Manager & Progress Report</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --paper: #fcfcfd;
+      --muted: #f4f6f9;
+      --muted-hover: #eaeef3;
+      --text: #111318;
+      --text-soft: #4b5563;
+      --text-faint: #7c8594;
+      --border: #e5e7eb;
+      --border-strong: #cbd5e1;
+      --accent: #0f4c81;
+      --accent-soft: #eef5fb;
+      --accent-text: #ffffff;
+      --ok-bg: #ecfdf3;
+      --ok-text: #067647;
+      --warn-bg: #fff8eb;
+      --warn-text: #b54708;
+      --err-bg: #fef3f2;
+      --err-text: #b42318;
+      --r-xl: 20px;
+      --r-lg: 14px;
+      --r-md: 10px;
+      --r-sm: 8px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      padding: 2px 4px;
+      border-radius: var(--r-md);
+    }
+
+    .brand-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .brand-name {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      display: block;
+    }
+
+    .brand-tag {
+      font-size: 12px;
+      color: var(--text-faint);
+      display: block;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 340px;
+      max-width: 480px;
+      justify-content: flex-end;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 165px;
+      padding: 9px 13px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease);
+    }
+
+    .search-input:focus {
+      background: var(--bg);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+
+    /* Download Dropdown */
+    .dropdown {
+      position: relative;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s var(--ease);
+    }
+
+    .btn-download:hover {
+      background: var(--muted);
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 215px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 6px;
+      box-shadow: 0 12px 28px rgba(17, 19, 24, 0.08);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 50;
+    }
+
+    .dropdown-menu.open {
+      display: flex;
+    }
+
+    .menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border: none;
+      border-radius: var(--r-sm);
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.15s var(--ease);
+    }
+
+    .menu-item:hover {
+      background: var(--muted);
+    }
+
+    .menu-ext {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-faint);
+    }
+
+    /* Main Layout */
+    .page-body {
+      flex: 1;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      display: grid;
+      gap: 22px;
+    }
+
+    /* Summary Cards */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 18px 20px;
+      transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+
+    .metric-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .metric-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-val {
+      margin-top: 6px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .progress-track {
+      margin-top: 10px;
+      height: 6px;
+      width: 100%;
+      background: var(--muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s var(--ease);
+    }
+
+    /* Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 355px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .surface {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 22px;
+    }
+
+    .surface-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .voice-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--text-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+    }
+
+    .voice-btn:hover {
+      background: var(--muted);
+      color: var(--text);
+    }
+
+    .voice-btn.listening {
+      background: var(--accent-soft);
+      border-color: #b9d7f0;
+      color: var(--accent);
+    }
+
+    .voice-status {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--text-faint);
+      min-height: 16px;
+    }
+
+    .control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    textarea.control {
+      min-height: 86px;
+      resize: vertical;
+    }
+
+    .control:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: var(--r-md);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.18s var(--ease), transform 0.15s var(--ease);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.93;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      font-size: 13px;
+      display: none;
+    }
+
+    .feedback.err {
+      display: block;
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid #fecdca;
+    }
+
+    .feedback.ok {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid #abefc6;
+    }
+
+    /* Filter Pills */
+    .filters {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-soft);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s var(--ease);
+    }
+
+    .pill:hover {
+      background: var(--muted);
+      color: var(--text);
+    }
+
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: #b9d7f0;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Task List */
+    .task-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .task-row {
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 15px 16px;
+      background: var(--bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+
+    @media (max-width: 600px) {
+      .task-row {
+        flex-direction: column;
+      }
+      .task-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+
+    .task-row:hover {
+      background: var(--paper);
+      border-color: var(--border-strong);
+    }
+
+    .task-badges {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+
+    .task-num {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-faint);
+    }
+
+    .tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .tag-cat {
+      background: var(--muted);
+      color: var(--text-soft);
+    }
+
+    .tag-pending {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .tag-completed {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .task-heading {
+      font-size: 15px;
+      font-weight: 650;
+      word-break: break-word;
+    }
+
+    .task-heading.done {
+      text-decoration: line-through;
+      color: var(--text-faint);
+    }
+
+    .task-detail {
+      margin-top: 3px;
+      font-size: 13.5px;
+      color: var(--text-soft);
+      word-break: break-word;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      padding: 6px 11px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+
+    .btn-mini:hover {
+      background: var(--muted);
+    }
+
+    .btn-mini.danger:hover {
+      background: var(--err-bg);
+      border-color: #fecdca;
+      color: var(--err-text);
+    }
+
+    .empty-state {
+      padding: 34px 16px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-soft);
+      background: var(--paper);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--r-lg);
+    }
+
+    /* Category Summary Cards */
+    .category-summary {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .category-summary-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .cat-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .cat-tile {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 12px;
+    }
+
+    .cat-tile-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-soft);
+    }
+
+    .cat-tile-num {
+      margin-top: 4px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--paper);
+      padding: 18px 20px;
+    }
+
+    .footer-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .footer a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand-btn" onclick="resetWorkspaceView()">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="33" height="33" rx="10" fill="#eef5fb" stroke="#b9d7f0" stroke-width="1.5" />
+          <path d="M11 18.5L15.8 23.3L25.2 13.5" stroke="#0f4c81" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>
+          <span class="brand-name">TaskFlow Studio</span>
+          <span class="brand-tag">Task Manager &amp; Progress Report</span>
+        </span>
+      </button>
+
+      <div class="header-actions">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search ID, title, or note..."
+          oninput="renderAll()"
+        />
+
+        <div class="dropdown" id="downloadDropdown">
+          <button type="button" class="btn-download" id="downloadToggleBtn" onclick="toggleDownloadMenu(event)">
+            <span>Download</span>
+            <span aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="dropdown-menu" id="downloadMenu" role="menu">
+            <button type="button" class="menu-item" role="menuitem" onclick="triggerDownload('txt')">
+              <span>Text Report</span>
+              <span class="menu-ext">.TXT</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" onclick="triggerDownload('md')">
+              <span>Markdown Report</span>
+              <span class="menu-ext">.MD</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" onclick="triggerDownload('json')">
+              <span>JSON Snapshot</span>
+              <span class="menu-ext">.JSON</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-body">
+    <section class="metrics" aria-label="Task progress metrics">
+      <div class="metric-card">
+        <div class="metric-title">Total Tasks</div>
+        <div class="metric-val" id="metricTotal">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Pending</div>
+        <div class="metric-val" id="metricPending">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Completed</div>
+        <div class="metric-val" id="metricCompleted">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Completion</div>
+        <div class="metric-val" id="metricRate">0.0%</div>
+        <div class="progress-track">
+          <div class="progress-bar" id="metricBar"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="surface">
+        <h2 class="surface-title">Add Task</h2>
+        <form id="addTaskForm" onsubmit="submitTask(event)">
+          <div class="field">
+            <div class="field-top">
+              <label for="titleField">Title</label>
+            </div>
+            <input
+              type="text"
+              id="titleField"
+              class="control"
+              placeholder="e.g., Practice Python loops and lists"
+            />
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="descField">Description</label>
+              <button type="button" class="voice-btn" id="voiceBtn" onclick="toggleVoiceDictation()">
+                <span id="voiceDot">&#9679;</span>
+                <span id="voiceLabel">Voice Input</span>
+              </button>
+            </div>
+            <textarea
+              id="descField"
+              class="control"
+              placeholder="Type details or use Voice Input to dictate..."
+            ></textarea>
+            <div class="voice-status" id="voiceStatus"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="categoryField">Category</label>
+            </div>
+            <select id="categoryField" class="control">
+              <option value="Study">Study</option>
+              <option value="Work">Work</option>
+              <option value="Personal">Personal</option>
+              <option value="Health">Health</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn-primary">Save Task</button>
+          <div class="feedback" id="formFeedback" role="status"></div>
+        </form>
+      </div>
+
+      <div class="surface">
+        <div class="filters">
+          <div class="pill-row" id="categoryPills">
+            <button type="button" class="pill active" data-category="All" onclick="pickCategory('All')">All</button>
+            <button type="button" class="pill" data-category="Study" onclick="pickCategory('Study')">Study</button>
+            <button type="button" class="pill" data-category="Work" onclick="pickCategory('Work')">Work</button>
+            <button type="button" class="pill" data-category="Personal" onclick="pickCategory('Personal')">Personal</button>
+            <button type="button" class="pill" data-category="Health" onclick="pickCategory('Health')">Health</button>
+          </div>
+
+          <div class="pill-row" id="statusPills">
+            <button type="button" class="pill active" data-status="All" onclick="pickStatus('All')">All Status</button>
+            <button type="button" class="pill" data-status="Pending" onclick="pickStatus('Pending')">Pending</button>
+            <button type="button" class="pill" data-status="Completed" onclick="pickStatus('Completed')">Completed</button>
+          </div>
+        </div>
+
+        <div class="task-list" id="taskList"></div>
+
+        <div class="category-summary">
+          <div class="category-summary-label">Category Summary</div>
+          <div class="cat-grid" id="categorySummaryGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>Developed by <strong>muhammadisrar</strong></div>
+      <div>
+        GitHub:
+        <a
+          href="https://github.com/muhammadisrar44"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          github.com/muhammadisrar44
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const CATEGORIES = ["Study", "Work", "Personal", "Health"];
+    const STORAGE_KEY = "taskflow_studio_tasks_v1";
+
+    let tasksState = [];
+    let selectedCategory = "All";
+    let selectedStatus = "All";
+
+    let recognition = null;
+    let isListening = false;
+
+    function cleanInput(val) {
+      return String(val || "").replace(/\\/g, "").replace(/\s+/g, " ").trim();
+    }
+
+    function escapeHtml(val) {
+      const div = document.createElement("div");
+      div.textContent = cleanInput(val);
+      return div.innerHTML;
+    }
+
+    function showFeedback(msg, isError = false) {
+      const box = document.getElementById("formFeedback");
+      box.textContent = cleanInput(msg);
+      box.className = isError ? "feedback err" : "feedback ok";
+      clearTimeout(box._t);
+      box._t = setTimeout(() => {
+        box.className = "feedback";
+      }, 3200);
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasksState));
+      } catch (_) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function nextTaskId() {
+      if (!tasksState.length) return 1;
+      return Math.max(...tasksState.map((t) => Number(t.id) || 0)) + 1;
+    }
+
+    async function initTasks() {
+      tasksState = loadLocal();
+      try {
+        const res = await fetch("/api/tasks");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.tasks) && data.tasks.length > 0) {
+            tasksState = data.tasks;
+            saveLocal();
+          }
+        }
+      } catch (_) {}
+      renderAll();
+    }
+
+    function resetWorkspaceView() {
+      selectedCategory = "All";
+      selectedStatus = "All";
+      document.getElementById("searchInput").value = "";
+      document.querySelectorAll("#categoryPills .pill").forEach((b) => {
+        b.classList.toggle("active", b.dataset.category === "All");
+      });
+      document.querySelectorAll("#statusPills .pill").forEach((b) => {
+        b.classList.toggle("active", b.dataset.status === "All");
+      });
+      closeDownloadMenu();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      renderAll();
+    }
+
+    /* Download Dropdown Menu */
+    function toggleDownloadMenu(event) {
+      event.stopPropagation();
+      document.getElementById("downloadMenu").classList.toggle("open");
+    }
+
+    function closeDownloadMenu() {
+      document.getElementById("downloadMenu").classList.remove("open");
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerDownload(format) {
+      closeDownloadMenu();
+      const total = tasksState.length;
+      const completed = tasksState.filter((t) => t.status === "Completed");
+      const pending = tasksState.filter((t) => t.status === "Pending");
+      const rate = total > 0 ? ((completed.length / total) * 100).toFixed(1) : "0.0";
+      const catCounts = {};
+      CATEGORIES.forEach((c) => {
+        catCounts[c] = tasksState.filter((t) => t.category === c).length;
+      });
+
+      if (format === "json") {
+        downloadFile(
+          "task_progress_report.json",
+          JSON.stringify(
+            {
+              author: "muhammadisrar",
+              github: "https://github.com/muhammadisrar44",
+              total_tasks: total,
+              completed_count: completed.length,
+              pending_count: pending.length,
+              completion_percentage: Number(rate),
+              category_counts: catCounts,
+              tasks: tasksState,
+            },
+            null,
+            2
+          ),
+          "application/json;charset=utf-8"
+        );
+        return;
+      }
+
+      if (format === "md") {
+        const lines = [
+          "# Task Progress Report",
+          "",
+          `- **Author:** muhammadisrar`,
+          `- **GitHub:** https://github.com/muhammadisrar44`,
+          `- **Total Tasks:** ${total}`,
+          `- **Completed Tasks:** ${completed.length}`,
+          `- **Pending Tasks:** ${pending.length}`,
+          `- **Completion Rate:** ${rate}%`,
+          "",
+          "## Category Breakdown",
+          ...CATEGORIES.map((c) => `- **${c}:** ${catCounts[c]}`),
+          "",
+          "## Completed Tasks",
+          ...(completed.length ? completed.map((t) => `- #${t.id} ${t.title} (${t.category})`) : ["- None"]),
+          "",
+          "## Pending Tasks",
+          ...(pending.length ? pending.map((t) => `- #${t.id} ${t.title} (${t.category})`) : ["- None"]),
+        ];
+        downloadFile("task_progress_report.md", lines.join("\n"), "text/markdown;charset=utf-8");
+        return;
+      }
+
+      const txtLines = [
+        "============================================================",
+        "TASKFLOW STUDIO — TASK SUMMARY & PROGRESS REPORT",
+        "Author : muhammadisrar (https://github.com/muhammadisrar44)",
+        "============================================================",
+        `Total Tasks     : ${total}`,
+        `Completed Tasks : ${completed.length}`,
+        `Pending Tasks   : ${pending.length}`,
+        `Completion Rate : ${rate}%`,
+        "",
+        "CATEGORY SUMMARY",
+        ...CATEGORIES.map((c) => `  ${c.padEnd(10, " ")} : ${catCounts[c]}`),
+        "",
+        "COMPLETED TASKS",
+        ...(completed.length ? completed.map((t, i) => `  ${i + 1}. [#${t.id}] ${t.title} (${t.category})`) : ["  None"]),
+        "",
+        "PENDING TASKS",
+        ...(pending.length ? pending.map((t, i) => `  ${i + 1}. [#${t.id}] ${t.title} (${t.category})`) : ["  None"]),
+        "============================================================",
+      ];
+      downloadFile("task_progress_report.txt", txtLines.join("\n"), "text/plain;charset=utf-8");
+    }
+
+    document.addEventListener("click", (event) => {
+      const dd = document.getElementById("downloadDropdown");
+      if (dd && !dd.contains(event.target)) {
+        closeDownloadMenu();
+      }
+    });
+
+    /* Working Voice-to-Text for Description */
+    function initSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return null;
+
+      const rec = new SpeechRec();
+      rec.lang = "en-US";
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      rec.onstart = () => {
+        isListening = true;
+        document.getElementById("voiceBtn").classList.add("listening");
+        document.getElementById("voiceLabel").textContent = "Listening...";
+        document.getElementById("voiceStatus").textContent = "Speak your description now...";
+      };
+
+      rec.onresult = (event) => {
+        let spoken = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          spoken += event.results[i][0].transcript + " ";
+        }
+        const cleaned = cleanInput(spoken);
+        if (cleaned) {
+          const descEl = document.getElementById("descField");
+          const prev = cleanInput(descEl.value);
+          descEl.value = prev ? `${prev} ${cleaned}` : cleaned;
+          document.getElementById("voiceStatus").textContent = "Description updated from voice.";
+        }
+      };
+
+      rec.onerror = (event) => {
+        const code = event && event.error ? event.error : "error";
+        document.getElementById("voiceStatus").textContent =
+          code === "not-allowed"
+            ? "Microphone permission denied in browser."
+            : `Voice input notice: ${code}`;
+      };
+
+      rec.onend = () => {
+        isListening = false;
+        document.getElementById("voiceBtn").classList.remove("listening");
+        document.getElementById("voiceLabel").textContent = "Voice Input";
+      };
+
+      return rec;
+    }
+
+    function toggleVoiceDictation() {
+      if (!recognition) {
+        recognition = initSpeechRecognition();
+      }
+      if (!recognition) {
+        document.getElementById("voiceStatus").textContent =
+          "Voice recognition is not available in this browser. Please type directly.";
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+      } else {
+        document.getElementById("voiceStatus").textContent = "";
+        recognition.start();
+      }
+    }
+
+    function pickCategory(cat) {
+      selectedCategory = cat;
+      document.querySelectorAll("#categoryPills .pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.category === cat);
+      });
+      renderAll();
+    }
+
+    function pickStatus(st) {
+      selectedStatus = st;
+      document.querySelectorAll("#statusPills .pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.status === st);
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      const total = tasksState.length;
+      const pendingCount = tasksState.filter((t) => t.status === "Pending").length;
+      const completedCount = tasksState.filter((t) => t.status === "Completed").length;
+      const rate = total > 0 ? ((completedCount / total) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("metricTotal").textContent = total;
+      document.getElementById("metricPending").textContent = pendingCount;
+      document.getElementById("metricCompleted").textContent = completedCount;
+      document.getElementById("metricRate").textContent = `${rate}%`;
+      document.getElementById("metricBar").style.width = `${rate}%`;
+
+      document.getElementById("categorySummaryGrid").innerHTML = CATEGORIES.map((cat) => {
+        const count = tasksState.filter((t) => t.category === cat).length;
+        return `
+          <div class="cat-tile">
+            <div class="cat-tile-name">${escapeHtml(cat)}</div>
+            <div class="cat-tile-num">${count}</div>
+          </div>
+        `;
+      }).join("");
+
+      const q = cleanInput(document.getElementById("searchInput").value).toLowerCase();
+      const filtered = tasksState.filter((t) => {
+        const matchCat = selectedCategory === "All" || t.category === selectedCategory;
+        const matchStatus = selectedStatus === "All" || t.status === selectedStatus;
+        const matchQuery =
+          !q ||
+          String(t.id) === q ||
+          cleanInput(t.title).toLowerCase().includes(q) ||
+          cleanInput(t.description).toLowerCase().includes(q) ||
+          cleanInput(t.category).toLowerCase().includes(q);
+        return matchCat && matchStatus && matchQuery;
+      });
+
+      const listEl = document.getElementById("taskList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty-state">No tasks to display yet. Enter a title and description on the left, then click Save Task.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((task) => {
+          const isDone = task.status === "Completed";
+          const nextStatus = isDone ? "Pending" : "Completed";
+          return `
+            <article class="task-row">
+              <div>
+                <div class="task-badges">
+                  <span class="task-num">#${Number(task.id)}</span>
+                  <span class="tag tag-cat">${escapeHtml(task.category)}</span>
+                  <span class="tag ${isDone ? "tag-completed" : "tag-pending"}">${escapeHtml(task.status)}</span>
+                </div>
+                <div class="task-heading ${isDone ? "done" : ""}">${escapeHtml(task.title)}</div>
+                <div class="task-detail">${escapeHtml(task.description)}</div>
+              </div>
+              <div class="task-actions">
+                <button type="button" class="btn-mini" onclick="setTaskStatus(${Number(task.id)}, '${nextStatus}')">
+                  Mark ${nextStatus}
+                </button>
+                <button type="button" class="btn-mini danger" onclick="removeTask(${Number(task.id)})">
+                  Delete
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    async function submitTask(event) {
+      event.preventDefault();
+      const titleEl = document.getElementById("titleField");
+      const descEl = document.getElementById("descField");
+      const catEl = document.getElementById("categoryField");
+
+      const title = cleanInput(titleEl.value);
+      const description = cleanInput(descEl.value);
+      const category = cleanInput(catEl.value);
+
+      if (!title) {
+        showFeedback("Please enter a task title.", true);
+        return;
+      }
+      if (!description) {
+        showFeedback("Please enter a task description.", true);
+        return;
+      }
+
+      const newTask = {
+        id: nextTaskId(),
+        title,
+        description,
+        category: CATEGORIES.includes(category) ? category : "Study",
+        status: "Pending",
+      };
+
+      tasksState.push(newTask);
+      saveLocal();
+      renderAll();
+
+      titleEl.value = "";
+      descEl.value = "";
+      document.getElementById("voiceStatus").textContent = "";
+      showFeedback("Task added successfully.", false);
+
+      try {
+        await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newTask),
+        });
+      } catch (_) {}
+    }
+
+    async function setTaskStatus(taskId, newStatus) {
+      const target = tasksState.find((t) => Number(t.id) === Number(taskId));
+      if (!target) return;
+      target.status = newStatus;
+      saveLocal();
+      renderAll();
+
+      try {
+        await fetch(`/api/tasks/${taskId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: newStatus }),
+        });
+      } catch (_) {}
+    }
+
+    async function removeTask(taskId) {
+      tasksState = tasksState.filter((t) => Number(t.id) !== Number(taskId));
+      saveLocal();
+      renderAll();
+
+      try {
+        await fetch(`/api/tasks/${taskId}`, { method: "DELETE" });
+      } catch (_) {}
+    }
+
+    initTasks();
+  </script>
+</body>
+</html>
